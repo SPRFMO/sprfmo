@@ -9,7 +9,7 @@ Complete the placeholder authorship and licence in DESCRIPTION and LICENSE.
 Open R in the `sprfmo` directory and run:
 
 ```r
-install.packages(c("clock", "tzdb", "clipr", "roxygen2", "testthat", "devtools"))
+install.packages(c("roxygen2", "testthat", "devtools"))
 roxygen2::roxygenise()
 devtools::test()
 devtools::check()
@@ -19,6 +19,18 @@ devtools::install()
 NAMESPACE and man/ are deliberately absent from the source delivery; roxygen2
 creates them locally. Merge the files into an existing repository if applicable,
 retaining its existing metadata, functions and documentation.
+
+## Secretariat installation
+
+A maintainer should generate NAMESPACE and documentation and build a Windows
+binary package (or a source tarball). End users do not need roxygen2, devtools,
+or testthat. For a Windows binary supplied by the maintainer:
+
+```r
+install.packages(file.choose(), repos = NULL, type = "win.binary")
+```
+
+Select the built Windows binary ZIP, not the source skeleton ZIP.
 
 ## Meeting times
 
@@ -58,15 +70,12 @@ is bypassed. Test manually in Word before relying on rich paste:
 locations and IANA identifiers, pending Secretariat review. Its order is the
 invitation order. It does not encode offsets or daylight saving rules.
 
-The `clock` and `tzdb` dependencies supply time zone rules; the function reports
-the installed database version. No online check or automatic update takes place.
-Maintainers should monitor https://www.iana.org/time-zones and the tzdb R package
-releases, review changes affecting reference locations, update dependency
-minimums and tests when appropriate, release a new sprfmo version and notify
-users. The initial minimum tzdb package version is 0.5.0; this is not a guarantee
-that the database includes all future legislative changes. Review against the
-latest applicable IANA rules before operational release. No files in an installed
-package are modified.
+The function uses base R's active time zone database, and reports its version
+when R exposes it. No third-party R packages are required at runtime.
+Maintainers should monitor https://www.iana.org/time-zones, review changes
+relevant to SPRFMO, and notify users when an R update is necessary. A new
+sprfmo release alone does not update R's database. No online check takes place.
+The reference CSV remains version-controlled and can be updated in a package release.
 
 Runtime validation detects inconsistent conversions and output, not wrong
 reference-location mappings or outdated time zone legislation. An independent

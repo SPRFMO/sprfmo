@@ -1,7 +1,7 @@
 Package: sprfmo
 Title: Tools for SPRFMO Scientific, Technical and Administrative Activities
-Version: 0.1.0
-Authors@R: person("Package", "Maintainer", email = "maintainer@example.org",
+Version: 0.1.1
+Authors@R: person("Ricardo", "Oliveros Ramos", email = "ricardo.oliveros@ird.fr",
     role = c("aut", "cre"))
 Description: A collection of utilities to support the scientific, technical
     and administrative activities of the South Pacific Regional Fisheries
@@ -12,10 +12,6 @@ Description: A collection of utilities to support the scientific, technical
 License: file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports:
-    clock (>= 0.7.3),
-    tzdb (>= 0.5.0),
-    clipr
 Suggests:
     testthat (>= 3.0.0),
     roxygen2

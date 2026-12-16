@@ -33,11 +33,11 @@ reference location in the package CSV. The table is printed and, by default
 in interactive sessions, copied to the clipboard.
 }
 \details{
-All conversions use clock and its IANA time zone database (tzdb). Dates
+All conversions use base R and its active IANA time zone database. Dates
 and offsets are validated against the UTC instant before output. English
 date labels are independent of the system locale. No internet access is
-required. Database version is reported, not checked online; maintainers
-review changes to time zone rules and publish package updates as needed.
+required. The database version is reported when available. Maintainers
+review rule changes and notify users when an R or package update is needed.
 
 On Windows, HTML is copied as an editable table with bold dates where the
 local calendar date differs from UTC. TSV is unformatted. Clipboard errors

@@ -14,11 +14,11 @@
 #' @return Invisibly, a two-column data.frame with columns `Location` and
 #'   `Local Date & Time`, in reference CSV order.
 #' @details
-#' All conversions use clock and its IANA time zone database (tzdb). Dates
+#' All conversions use base R and its active IANA time zone database. Dates
 #' and offsets are validated against the UTC instant before output. English
 #' date labels are independent of the system locale. No internet access is
-#' required. Database version is reported, not checked online; maintainers
-#' review changes to time zone rules and publish package updates as needed.
+#' required. The database version is reported when available. Maintainers
+#' review rule changes and notify users when an R or package update is needed.
 #'
 #' On Windows, HTML is copied as an editable table with bold dates where the
 #' local calendar date differs from UTC. TSV is unformatted. Clipboard errors
@@ -44,7 +44,7 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
     cat("SPRFMO meeting times\n",
         "UTC reference: ", .format_date(substr(result$utc, 1L, 10L)),
         " at ", substr(result$utc, 12L, 16L), " (UTC+00:00)\n",
-        "Time zone database: ", tzdb::tzdb_version(), "\n",
+        "Time zone database: ", .timezone_db_version(), "\n",
         "Locations processed: ", nrow(table), "\n",
         "Local dates (previous / same / following): ",
         paste(sum(result$day_delta < 0), sum(result$day_delta == 0),
@@ -78,7 +78,7 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
         stop("Invalid timezones.csv: expected unique, nonempty location and timezone records.",
              call. = FALSE)
     }
-    bad <- setdiff(x$timezone, tzdb::tzdb_names())
+    bad <- setdiff(x$timezone, OlsonNames())
     if (length(bad)) {
         stop("Unknown IANA time zone(s): ", paste(bad, collapse = ", "), call. = FALSE)
     }
@@ -102,8 +102,8 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
         stop("time must be a UTC time in HH:MM format (00:00 to 23:59).", call. = FALSE)
     }
     input <- paste0(date, "T", time, ":00")
-    utc <- suppressWarnings(clock::sys_time_parse(input, format = "%Y-%m-%dT%H:%M:%S"))
-    if (is.na(utc) || !identical(format(utc, format = "%Y-%m-%dT%H:%M:%S"), input)) {
+    utc <- as.POSIXct(input, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+    if (is.na(utc) || !identical(format(utc, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"), input)) {
         stop("Invalid UTC date or time.", call. = FALSE)
     }
     utc
@@ -122,32 +122,27 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
 
 .convert_timezones <- function(utc, locations) {
     fmt <- "%Y-%m-%dT%H:%M:%S"
-    utc_text <- format(utc, format = fmt)
+    utc_text <- format(utc, format = fmt, tz = "UTC")
     local <- offset <- character(nrow(locations))
     for (i in seq_len(nrow(locations))) {
         zone <- locations$timezone[i]
-        z <- clock::as_zoned_time(utc, zone = zone)
-        local[i] <- format(clock::as_naive_time(z), format = fmt)
-        seconds <- as.numeric(clock::zoned_time_info(z)$offset)
-        if (length(seconds) != 1L || is.na(seconds) || seconds %% 60 != 0 ||
+        local[i] <- format(utc, format = fmt, tz = zone)
+        raw_offset <- format(utc, format = "%z", tz = zone)
+        if (is.na(local[i]) || is.na(raw_offset) ||
+            !grepl("^[+-][0-9]{4}$", raw_offset) ||
             substr(local[i], 18L, 19L) != "00") {
-            stop("Cannot represent a sub-minute offset for ", zone, call. = FALSE)
+            stop("Cannot represent local time or offset for ", zone, call. = FALSE)
         }
-        offset[i] <- sprintf("%s%02d:%02d", if (seconds < 0) "-" else "+",
-                             as.integer(abs(seconds) %/% 3600),
-                             as.integer((abs(seconds) %% 3600) %/% 60))
-        # Interpret the displayed wall time as UTC solely to check arithmetic.
-        wall <- clock::sys_time_parse(local[i], format = fmt)
-        if (!isTRUE(clock::as_sys_time(z) == utc) ||
-            !isTRUE(wall - clock::duration_seconds(seconds) == utc)) {
-            stop("Time zone round-trip validation failed for ", zone, call. = FALSE)
-        }
-        # Reconstruct the UTC instant from the actual formatted offset.
-        sign <- if (substr(offset[i], 1L, 1L) == "-") -1 else 1
-        displayed <- sign * (3600 * as.integer(substr(offset[i], 2L, 3L)) +
-                              60 * as.integer(substr(offset[i], 5L, 6L)))
-        if (!isTRUE(displayed == seconds) ||
-            !isTRUE(wall - clock::duration_seconds(displayed) == utc)) {
+        offset[i] <- paste0(substr(raw_offset, 1L, 3L), ":", substr(raw_offset, 4L, 5L))
+        sign <- if (substr(raw_offset, 1L, 1L) == "-") -1 else 1
+        hh <- as.integer(substr(raw_offset, 2L, 3L))
+        mm <- as.integer(substr(raw_offset, 4L, 5L))
+        if (hh > 23L || mm > 59L) stop("Invalid UTC offset for ", zone, call. = FALSE)
+        seconds <- sign * (3600 * hh + 60 * mm)
+        # Interpret the local wall clock as UTC solely for arithmetic validation.
+        # Do not parse in the local zone: repeated DST hours are ambiguous.
+        wall <- as.POSIXct(local[i], format = fmt, tz = "UTC")
+        if (is.na(wall) || !isTRUE(as.numeric(wall) - seconds == as.numeric(utc))) {
             stop("Displayed offset validation failed for ", zone, call. = FALSE)
         }
     }
@@ -202,7 +197,12 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
         if (format == "html") stop(conditionMessage(err), call. = FALSE)
         message("Rich HTML unavailable (", conditionMessage(err), "); trying TSV.")
     }
-    clipr::write_clip(tsv)
+    if (.Platform$OS.type != "windows") {
+        stop("Clipboard support is currently limited to Windows.", call. = FALSE)
+    }
+    if (!isTRUE(utils::writeClipboard(enc2utf8(tsv), format = 13L))) {
+        stop("Windows text clipboard write failed.", call. = FALSE)
+    }
     "TSV"
 }
 
@@ -254,4 +254,12 @@ sprfmo_timezones <- function(date, time, clipboard = interactive(),
         stop("PowerShell clipboard error: ", paste(output, collapse = " "), call. = FALSE)
     }
     invisible(TRUE)
+}
+
+.timezone_db_version <- function() {
+    version <- attr(OlsonNames(), "Version", exact = TRUE)
+    if (is.null(version) || !length(version) || is.na(version[1L])) {
+        return("unknown (active R database)")
+    }
+    as.character(version[1L])
 }
