@@ -1,0 +1,22 @@
+location,timezone
+"Rarotonga, Cook Islands",Pacific/Rarotonga
+"Honolulu, USA",Pacific/Honolulu
+"Seattle, USA",America/Los_Angeles
+"Belize City, Belize",America/Belize
+"Quito, Ecuador",America/Guayaquil
+"Panama, Panama",America/Panama
+"Lima, Peru",America/Lima
+"Washington DC, USA",America/New_York
+"Havana, Cuba",America/Havana
+"Santiago, Chile",America/Santiago
+"Willemstad, Curaçao",America/Curacao
+"Monrovia, Liberia",Africa/Monrovia
+"Tórshavn, Faroe Islands",Atlantic/Faroe
+"Brussels, Belgium",Europe/Brussels
+"Moscow, Russia",Europe/Moscow
+"Beijing, China",Asia/Shanghai
+Chinese Taipei,Asia/Taipei
+"Seoul, Korea",Asia/Seoul
+"Canberra, Australia",Australia/Sydney
+"Port Vila, Vanuatu",Pacific/Efate
+"Wellington, New Zealand",Pacific/Auckland

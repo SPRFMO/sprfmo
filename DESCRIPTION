@@ -1,0 +1,24 @@
+Package: sprfmo
+Title: Tools for SPRFMO Scientific, Technical and Administrative Activities
+Version: 0.1.0
+Authors@R: person("Package", "Maintainer", email = "maintainer@example.org",
+    role = c("aut", "cre"))
+Description: A collection of utilities to support the scientific, technical
+    and administrative activities of the South Pacific Regional Fisheries
+    Management Organisation (SPRFMO). Provides tools for data handling,
+    scientific workflows, document generation, meeting organisation and
+    automation of recurrent tasks, promoting efficiency, consistency,
+    standardisation and reproducibility across SPRFMO activities.
+License: file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    clock (>= 0.7.3),
+    tzdb (>= 0.5.0),
+    clipr
+Suggests:
+    testthat (>= 3.0.0),
+    roxygen2
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2
